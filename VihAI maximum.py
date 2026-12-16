@@ -43,7 +43,7 @@ if not st.session_state.get('vihai_unlocked', False):
         if choice == "Enter Username":
             username = st.text_input(
                 "Username",
-                placeholder="Enter Vihaan"
+                placeholder="Enter User name"
             )
 
             if st.button("Unlock All Features", type="primary"):
