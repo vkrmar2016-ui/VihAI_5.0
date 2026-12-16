@@ -36,7 +36,7 @@ if not st.session_state.get('vihai_unlocked', False):
         st.write('Enter your username to open the assistant.')
         username = st.text_input('Username', placeholder='Enter username', key='vihai_username')
         if st.button('Open VihAI', type='primary', use_container_width=True):
-            if username.strip().casefold() == 'Vihaan':
+            if username.strip().casefold() == 'vihaan':
                 st.session_state['vihai_unlocked'] = True
                 st.rerun()
             else:
