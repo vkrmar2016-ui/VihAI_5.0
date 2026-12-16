@@ -28,55 +28,20 @@ st.set_page_config(page_title='VihAI', page_icon='✨', layout='centered')
 st.title('VihAI')
 st.caption('Your all-in-one AI assistant')
 
-
-# VihAI welcome and access screen
+# Simple username gate requested by the owner. This is a UI gate, not secure
+# authentication: anyone who can inspect the public source can see the value.
 if not st.session_state.get('vihai_unlocked', False):
     with st.container(border=True):
-        st.title("✨ Welcome to VihAI")
-        st.write("Choose how you want to continue.")
-
-        choice = st.radio(
-            "Select an option",
-            ["Enter Username", "API Keys"]
-        )
-
-        if choice == "Enter Username":
-            username = st.text_input(
-                "Username",
-                placeholder="Enter User name"
-            )
-
-            if st.button("Unlock All Features", type="primary"):
-                if username.strip().casefold() == "vihaan":
-                    st.session_state["vihai_unlocked"] = True
-                    st.rerun()
-                else:
-                    st.error("Incorrect username. Try again.")
-
-        elif choice == "API Keys":
-            st.subheader("🔑 API Key Settings")
-
-            groq_key = st.text_input(
-                "Groq API Key",
-                type="password"
-            )
-            nvidia_key = st.text_input(
-                "NVIDIA API Key",
-                type="password"
-            )
-            tripo_key = st.text_input(
-                "Tripo API Key",
-                type="password"
-            )
-
-            if st.button("Save API Keys"):
-                st.session_state["GROQ_API_KEY"] = groq_key
-                st.session_state["NVIDIA_API_KEY"] = nvidia_key
-                st.session_state["TRIPO_API_KEY"] = tripo_key
-                st.success("API keys saved for this session.")
-
+        st.subheader('Welcome to VihAI')
+        st.write('Enter your username to open the assistant.')
+        username = st.text_input('Username', placeholder='Enter username', key='vihai_username')
+        if st.button('Open VihAI', type='primary', use_container_width=True):
+            if username.strip().casefold() == 'Vihaan':
+                st.session_state['vihai_unlocked'] = True
+                st.rerun()
+            else:
+                st.error('Username not recognised. Please try again.')
     st.stop()
-
 
 
 def secret(name, default=''):
