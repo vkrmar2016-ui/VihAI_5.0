@@ -32,32 +32,16 @@ st.caption('Your all-in-one AI assistant')
 if not st.session_state.get('vihai_unlocked', False):
     with st.container(border=True):
         st.subheader('Welcome to VihAI')
-        access_choice = st.radio(
-            'Choose how you want to continue:',
-            ['Username', 'API Keys'],
-            horizontal=True,
-            key='vihai_access_choice'
+        st.write('Enter your username to unlock VihAI.')
+        username = st.text_input(
+            'Username', placeholder='Enter Vihaan', key='vihai_username'
         )
-
-        if access_choice == 'Username':
-            st.write('Enter your username to unlock VihAI.')
-            username = st.text_input(
-                'Username', placeholder='Enter Vihaan', key='vihai_username'
-            )
-            if st.button('Unlock all features', type='primary', use_container_width=True):
-                if username.strip().casefold() == 'vihaan':
-                    st.session_state['vihai_unlocked'] = True
-                    st.rerun()
-                else:
-                    st.error('Username not recognised. Please try again.')
-        else:
-            st.write(
-                'Continue without a username to open the app and enter your API keys '
-                'in the sidebar. AI features need a working provider key.'
-            )
-            if st.button('Continue to API key settings', type='primary', use_container_width=True):
+        if st.button('Unlock all features', type='primary', use_container_width=True):
+            if username.strip().casefold() == 'vihaan':
                 st.session_state['vihai_unlocked'] = True
                 st.rerun()
+            else:
+                st.error('Username not recognised. Please try again.')
     st.stop()
 
 
@@ -67,13 +51,25 @@ def secret(name, default=''):
     except Exception:
         return os.environ.get(name, default)
 
-groq_key = secret('GROQ_API_KEY') or st.sidebar.text_input('Groq API key', type='password')
-nvidia_key = secret('NVIDIA_API_KEY') or st.sidebar.text_input('NVIDIA API key (optional)', type='password')
+# API keys are loaded privately from Streamlit Secrets or environment variables.
+# They are never requested from the user after the username screen.
+groq_key = secret('GROQ_API_KEY')
+nvidia_key = secret('NVIDIA_API_KEY')
 
 groq_client = Groq(api_key=groq_key) if groq_key else None
 nvidia_client = OpenAI(
     base_url='https://integrate.api.nvidia.com/v1', api_key=nvidia_key
 ) if nvidia_key else None
+
+if groq_client:
+    st.sidebar.success('Groq connected')
+else:
+    st.sidebar.error('Groq key is not configured in app Secrets.')
+
+if nvidia_client:
+    st.sidebar.success('NVIDIA connected')
+else:
+    st.sidebar.error('NVIDIA key is not configured in app Secrets.')
 
 # Model catalogues are provider-specific. Only chat model IDs exposed by the
 # connected APIs (plus known Groq fallbacks) are offered for selection.
