@@ -28,19 +28,36 @@ st.set_page_config(page_title='VihAI', page_icon='✨', layout='centered')
 st.title('VihAI')
 st.caption('Your all-in-one AI assistant')
 
-# Simple username gate requested by the owner. This is a UI gate, not secure
-# authentication: anyone who can inspect the public source can see the value.
+# Welcome screen. This is a convenience gate, not secure authentication.
 if not st.session_state.get('vihai_unlocked', False):
     with st.container(border=True):
         st.subheader('Welcome to VihAI')
-        st.write('Enter your username to open the assistant.')
-        username = st.text_input('Username', placeholder='Enter username', key='vihai_username')
-        if st.button('Open VihAI', type='primary', use_container_width=True):
-            if username.strip().casefold() == 'Vihaan':
+        access_choice = st.radio(
+            'Choose how you want to continue:',
+            ['Username', 'API Keys'],
+            horizontal=True,
+            key='vihai_access_choice'
+        )
+
+        if access_choice == 'Username':
+            st.write('Enter your username to unlock VihAI.')
+            username = st.text_input(
+                'Username', placeholder='Enter Vihaan', key='vihai_username'
+            )
+            if st.button('Unlock all features', type='primary', use_container_width=True):
+                if username.strip().casefold() == 'vihaan':
+                    st.session_state['vihai_unlocked'] = True
+                    st.rerun()
+                else:
+                    st.error('Username not recognised. Please try again.')
+        else:
+            st.write(
+                'Continue without a username to open the app and enter your API keys '
+                'in the sidebar. AI features need a working provider key.'
+            )
+            if st.button('Continue to API key settings', type='primary', use_container_width=True):
                 st.session_state['vihai_unlocked'] = True
                 st.rerun()
-            else:
-                st.error('Username not recognised. Please try again.')
     st.stop()
 
 
@@ -92,24 +109,27 @@ for model_id in relevant_models('Groq', groq_models):
 for model_id in relevant_models('NVIDIA', nvidia_models):
     model_pool[f'NVIDIA | {model_id}'] = (nvidia_client, model_id, 'NVIDIA')
 
+# Model access is optional for opening the app. Non-AI tools remain available
+# even when no provider key is configured.
+selected_team = []
+coordinator = None
 if not model_pool:
-    st.info('Add a working Groq or NVIDIA API key with access to at least one chat model.')
-    st.stop()
-
-st.sidebar.subheader('🤝 Multi-model team')
-all_model_labels = list(model_pool)
-default_team = all_model_labels
-selected_team = st.sidebar.multiselect(
-    'Models working together', all_model_labels, default=default_team,
-    help='All selected models receive the same request in parallel. This uses one API call per model, plus a synthesis call.'
-)
-if not selected_team:
-    st.sidebar.warning('Select at least one model to continue.')
-    st.stop()
-coordinator_options = selected_team
-coordinator = st.sidebar.selectbox('Final-answer coordinator', coordinator_options, index=0)
-st.sidebar.caption('Team size: ' + str(len(selected_team)) + ' model(s)')
-st.sidebar.caption('Coordinator: ' + coordinator)
+    st.sidebar.info('Add a Groq or NVIDIA API key to use AI-powered features.')
+else:
+    st.sidebar.subheader('🤝 Multi-model team')
+    all_model_labels = list(model_pool)
+    selected_team = st.sidebar.multiselect(
+        'Models working together', all_model_labels, default=all_model_labels,
+        help='Selected models receive the same request in parallel, followed by a synthesis call.'
+    )
+    if selected_team:
+        coordinator = st.sidebar.selectbox(
+            'Final-answer coordinator', selected_team, index=0
+        )
+        st.sidebar.caption('Team size: ' + str(len(selected_team)) + ' model(s)')
+        st.sidebar.caption('Coordinator: ' + coordinator)
+    else:
+        st.sidebar.warning('Select at least one model to use AI-powered features.')
 
 # Whisper transcription is provided by Groq, independently of the chat provider.
 DB = Path('nova_memory.db')
@@ -153,6 +173,11 @@ def _call_one_model(label, prompt, instruction, context, past, notes):
 
 def ask(prompt, instruction='You are VihAI, a helpful assistant.', context=''):
     """Ask every selected model concurrently, then synthesize their answers."""
+    if not selected_team or not coordinator:
+        raise RuntimeError(
+            'This feature needs a working Groq or NVIDIA API key. '
+            'Enter one in the sidebar, then select at least one model.'
+        )
     past = history()[-10:]
     notes = '\n'.join(memories())
     results, failures = [], []
